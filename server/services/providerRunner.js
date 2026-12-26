@@ -62,6 +62,7 @@ async function runGeminiAgent({ apiKey, model, prompt, history, systemInstructio
           contents,
           toolDeclarations,
           systemInstruction,
+          maxTokens: config.MAX_OUTPUT_TOKENS,
           signal,
           timeoutMs: config.LLM_API_TIMEOUT_MS,
         })) {
@@ -163,6 +164,7 @@ async function runOpenAiCompatibleAgent({ spec, apiKey, model, prompt, history, 
       model,
       messages,
       toolDeclarations,
+      maxTokens: config.MAX_OUTPUT_TOKENS,
       signal,
       timeoutMs: config.LLM_API_TIMEOUT_MS,
     })) {
@@ -267,6 +269,7 @@ async function runClaudeAgent({ apiKey, model, prompt, history, systemInstructio
       systemInstruction,
       messages,
       toolDeclarations,
+      maxTokens: config.MAX_OUTPUT_TOKENS,
       signal,
       timeoutMs: config.LLM_API_TIMEOUT_MS,
     })) {

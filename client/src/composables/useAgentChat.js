@@ -5,12 +5,27 @@ export function useAgentChat({ activeProvider, activeApiKey, activeModel, onMess
   const isStreaming = ref(false);
   const activeToolName = ref(null);
   let abortController = null;
+  let typingTimer = null;
+  let activeDrainResolve = null;
+
+  const stopTypingTimer = () => {
+    if (typingTimer) {
+      clearInterval(typingTimer);
+      typingTimer = null;
+    }
+    if (activeDrainResolve) {
+      const done = activeDrainResolve;
+      activeDrainResolve = null;
+      done();
+    }
+  };
 
   const stopGeneration = () => {
     if (abortController) {
       abortController.abort();
       abortController = null;
     }
+    stopTypingTimer();
     isStreaming.value = false;
     activeToolName.value = null;
   };
@@ -55,11 +70,48 @@ export function useAgentChat({ activeProvider, activeApiKey, activeModel, onMess
       isError: false,
     };
     messages.value.push(assistantMsg);
+    // Keep reference to the reactive proxy object inside `messages.value`
+    const reactiveAssistant = messages.value[messages.value.length - 1];
     onMessagesUpdated?.(messages.value);
 
     isStreaming.value = true;
     activeToolName.value = null;
     abortController = new AbortController();
+
+    // Smooth adaptive typewriter queue (ChatGPT-like streaming cadence)
+    let typingQueue = '';
+    let streamFinished = false;
+
+    const startTypingLoop = () => {
+      if (typingTimer) return;
+      typingTimer = setInterval(() => {
+        if (typingQueue.length === 0) {
+          if (streamFinished) {
+            stopTypingTimer();
+          }
+          return;
+        }
+        // Adaptive chunk size so short replies type smoothly & big bursts never lag behind
+        const charsPerTick = typingQueue.length > 160
+          ? Math.ceil(typingQueue.length / 18)
+          : typingQueue.length > 60
+            ? 5
+            : 2;
+        reactiveAssistant.text += typingQueue.slice(0, charsPerTick);
+        typingQueue = typingQueue.slice(charsPerTick);
+      }, 16);
+    };
+
+    const waitForTypingDrain = () =>
+      new Promise((resolve) => {
+        streamFinished = true;
+        if (typingQueue.length === 0) {
+          stopTypingTimer();
+          return resolve();
+        }
+        activeDrainResolve = resolve;
+        startTypingLoop();
+      });
 
     try {
       const headers = { 'Content-Type': 'application/json' };
@@ -116,14 +168,17 @@ export function useAgentChat({ activeProvider, activeApiKey, activeModel, onMess
           try {
             const data = JSON.parse(dataLines.join('\n'));
             if (event === 'status') {
-              assistantMsg.statusText = data.message || '';
+              reactiveAssistant.statusText = data.message || '';
             } else if (event === 'token') {
-              assistantMsg.text += data.text || '';
+              if (data.text) {
+                typingQueue += data.text;
+                startTypingLoop();
+              }
             } else if (event === 'tool_start') {
               activeToolName.value = data.name;
-              assistantMsg.statusText = `Calling ${data.name}...`;
+              reactiveAssistant.statusText = `Calling ${data.name}...`;
             } else if (event === 'tool_result') {
-              assistantMsg.tools.push({
+              reactiveAssistant.tools.push({
                 name: data.name,
                 args: data.args || {},
                 result: data.result,
@@ -132,25 +187,37 @@ export function useAgentChat({ activeProvider, activeApiKey, activeModel, onMess
               });
               activeToolName.value = null;
             } else if (event === 'done') {
-              assistantMsg.mode = data.mode || null;
-              assistantMsg.provider = data.provider || activeProvider.value;
-              assistantMsg.statusText = '';
+              reactiveAssistant.mode = data.mode || null;
+              reactiveAssistant.provider = data.provider || activeProvider.value;
+              reactiveAssistant.statusText = '';
             } else if (event === 'error') {
-              assistantMsg.isError = true;
-              assistantMsg.statusText = '';
-              assistantMsg.text = data.message || 'An error occurred while running the agent.';
+              typingQueue = '';
+              stopTypingTimer();
+              reactiveAssistant.isError = true;
+              reactiveAssistant.statusText = '';
+              reactiveAssistant.text = data.message || 'An error occurred while running the agent.';
             }
           } catch {
             // Skip malformed SSE event frame
           }
         }
       }
+
+      if (!reactiveAssistant.isError) {
+        await waitForTypingDrain();
+      }
     } catch (err) {
       if (err.name !== 'AbortError') {
-        assistantMsg.isError = true;
-        assistantMsg.text = err.message || 'Connection error. Please check that the backend server is running.';
+        typingQueue = '';
+        stopTypingTimer();
+        reactiveAssistant.isError = true;
+        reactiveAssistant.text = err.message || 'Connection error. Please check that the backend server is running.';
+      } else if (typingQueue.length > 0) {
+        stopTypingTimer();
+        typingQueue = '';
       }
     } finally {
+      stopTypingTimer();
       isStreaming.value = false;
       activeToolName.value = null;
       abortController = null;

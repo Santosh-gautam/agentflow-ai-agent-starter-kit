@@ -32,8 +32,7 @@
         @new-chat="handleNewChat"
         @select-chat="handleSelectChat"
         @rename-chat="({ id, title }) => renameSession(id, title)"
-        @delete-chat="handleDeleteChat"
-        @clear-all="handleClearAllChats"
+        @delete-chat="requestDeleteChat"
       />
 
       <div class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
@@ -244,6 +243,12 @@
                 :class="activeApiKey ? 'bg-emerald-400' : 'bg-amber-400'"
               ></span>
               <span class="font-mono text-[11px] text-slate-400">{{ activeModel }}</span>
+              <span
+                class="text-[10px] font-medium"
+                :class="activeApiKey ? 'text-emerald-400' : 'text-amber-400'"
+              >
+                {{ activeApiKey ? 'Live' : 'Demo' }}
+              </span>
             </button>
           </div>
         </div>
@@ -270,6 +275,15 @@
       :tools="availableTools"
       @close="showToolsModal = false"
     />
+
+    <ConfirmDialog
+      :open="Boolean(pendingDeleteChat)"
+      title="Delete chat?"
+      :message="pendingDeleteChat ? `Are you sure you want to delete '${pendingDeleteChat.title}'? This action cannot be undone.` : ''"
+      confirm-label="Delete"
+      @confirm="confirmDeleteChat"
+      @cancel="pendingDeleteChat = null"
+    />
   </div>
 </template>
 
@@ -284,6 +298,7 @@ import PipelineView from './components/PipelineView.vue';
 import ApiGuideView from './components/ApiGuideView.vue';
 import SettingsSidebar from './components/SettingsSidebar.vue';
 import ToolsModal from './components/ToolsModal.vue';
+import ConfirmDialog from './components/ConfirmDialog.vue';
 import { useAgentChat } from './composables/useAgentChat.js';
 import { useRouter } from './composables/useRouter.js';
 import { useChatSessions } from './composables/useChatSessions.js';
@@ -365,7 +380,6 @@ const {
   syncSessionMessages,
   renameSession,
   deleteSession,
-  clearAllSessions,
 } = useChatSessions();
 
 const inputQuery = ref('');
@@ -378,6 +392,7 @@ const providers = ref(FALLBACK_PROVIDERS);
 const showHistorySidebar = ref(typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
 const showSettingsSidebar = ref(false);
 const showToolsModal = ref(false);
+const pendingDeleteChat = ref(null);
 const composerError = ref('');
 
 const activeProvider = ref('gemini');
@@ -494,8 +509,17 @@ const handleSelectChat = (chatId) => {
   closeMobileHistory();
 };
 
-const handleDeleteChat = (chatId) => {
+const requestDeleteChat = (chatId) => {
+  const session = findSession(chatId);
+  if (!session) return;
+  pendingDeleteChat.value = { id: session.id, title: session.title };
+};
+
+const confirmDeleteChat = () => {
+  if (!pendingDeleteChat.value) return;
+  const chatId = pendingDeleteChat.value.id;
   const wasActive = currentChatId.value === chatId;
+  pendingDeleteChat.value = null;
   deleteSession(chatId);
   if (wasActive) {
     clearChat();
@@ -505,16 +529,10 @@ const handleDeleteChat = (chatId) => {
 
 const handleDeleteActiveOrClear = () => {
   if (currentChatId.value) {
-    handleDeleteChat(currentChatId.value);
+    requestDeleteChat(currentChatId.value);
   } else {
     clearChat();
   }
-};
-
-const handleClearAllChats = () => {
-  clearAllSessions();
-  clearChat();
-  goToChat(null, { replace: true });
 };
 
 const promptSuggestions = [

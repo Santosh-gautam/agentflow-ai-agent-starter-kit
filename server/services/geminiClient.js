@@ -59,11 +59,17 @@ export async function* streamGeminiTurn({
   contents,
   toolDeclarations,
   systemInstruction,
+  maxTokens = 600,
   signal,
   timeoutMs = 25_000,
 }) {
   const url = `${GEMINI_API_BASE}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
-  const body = { contents };
+  const body = {
+    contents,
+    generationConfig: {
+      maxOutputTokens: maxTokens,
+    },
+  };
 
   if (Array.isArray(toolDeclarations) && toolDeclarations.length > 0) {
     body.tools = [{ functionDeclarations: toolDeclarations }];

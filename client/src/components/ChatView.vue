@@ -244,10 +244,10 @@
 </template>
 
 <script setup>
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, onMounted, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolResultCard from './ToolResultCard.vue';
-import { renderSafeMarkdown, toSpeakableText } from '../utils/markdown.js';
+import { renderSafeMarkdown, toPlainCopyText, toSpeakableText } from '../utils/markdown.js';
 
 const props = defineProps({
   messages: { type: Array, required: true },
@@ -271,19 +271,37 @@ const scrollContainer = ref(null);
 const copiedIndex = ref(null);
 const speakingIndex = ref(null);
 
-watch(
-  () => props.messages.map((m) => `${m.text.length}:${m.tools?.length || 0}`).join('|'),
-  async () => {
-    await nextTick();
+const scrollToBottom = async () => {
+  await nextTick();
+  requestAnimationFrame(() => {
     if (scrollContainer.value) {
       scrollContainer.value.scrollTop = scrollContainer.value.scrollHeight;
     }
+  });
+};
+
+onMounted(() => {
+  if (props.messages.length > 0) {
+    scrollToBottom();
   }
+});
+
+watch(
+  () => [
+    props.messages.length,
+    props.messages.map((m) => `${m.text.length}:${m.tools?.length || 0}`).join('|'),
+  ],
+  () => {
+    if (props.messages.length > 0) {
+      scrollToBottom();
+    }
+  },
+  { immediate: true, flush: 'post' }
 );
 
 const copyResponse = async (text, idx) => {
   try {
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(toPlainCopyText(text));
     copiedIndex.value = idx;
     setTimeout(() => { copiedIndex.value = null; }, 2000);
   } catch {

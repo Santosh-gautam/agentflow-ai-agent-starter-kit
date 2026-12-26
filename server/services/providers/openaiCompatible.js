@@ -25,6 +25,7 @@ export async function* streamOpenAiCompatibleTurn({
   model,
   messages,
   toolDeclarations,
+  maxTokens = 600,
   signal,
   timeoutMs = 25_000,
 }) {
@@ -32,6 +33,7 @@ export async function* streamOpenAiCompatibleTurn({
   const body = {
     model,
     messages,
+    max_tokens: maxTokens,
     stream: true,
   };
 

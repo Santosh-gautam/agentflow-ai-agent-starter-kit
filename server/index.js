@@ -19,8 +19,14 @@ import { runProviderAgent, verifyProviderApiKey } from './services/providerRunne
 import { runDemoAgent } from './services/demoAgent.js';
 import { sanitizeHistory } from './utils/validateArgs.js';
 
-const SYSTEM_INSTRUCTION =
-  'You are AgentFlow, a concise, accurate autonomous AI assistant. Use the provided tools whenever external data, calculations, charts, or lookups help answer the user. Clearly distinguish live data from simulated benchmark data returned by tools, and format responses with clean Markdown.';
+const buildSystemInstruction = (providerSpec, modelName) =>
+  [
+    `You are AgentFlow, a concise, accurate autonomous AI assistant currently powered by ${providerSpec.name} (${modelName}).`,
+    'If asked which model or provider powers you, answer honestly using that exact name.',
+    'Use the provided tools whenever external data, calculations, charts, or lookups help answer the user.',
+    'Clearly distinguish live data from simulated benchmark data returned by tools, and format responses with clean Markdown.',
+    'Response length limit: Keep answers focused, crisp, and under ~300 words. Never write long stories, essays, or novels — if asked for a long story or lengthy piece, politely give a short version (1–2 brief paragraphs) instead.',
+  ].join(' ');
 
 export function createApp() {
   const app = express();
@@ -230,7 +236,7 @@ export function createApp() {
           apiKey,
           prompt: cleanPrompt,
           history: priorHistory,
-          systemInstruction: SYSTEM_INSTRUCTION,
+          systemInstruction: buildSystemInstruction(providerSpec, targetModel),
           sendEvent,
           signal: abortController.signal,
         });

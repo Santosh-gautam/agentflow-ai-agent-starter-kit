@@ -37,6 +37,74 @@ const formatCityTitle = (city) =>
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ');
 
+const GREETING_PATTERN = /\b(hi|hello|hey|hlo|yo|namaste|salam|good\s+(?:morning|afternoon|evening|night)|how\s+are\s+you|what'?s\s+up|kya\s+ha+l|haal[\s-]*cha+l|kaise\s+ho|kaisa\s+hai|हाल[\s-]*चाल|कैसे\s+हो)\b/i;
+const HINGLISH_HINT_PATTERN = /\b(bhai|bro|yaar|kya|hai|hoon|kaise|kaisa|chal|batao|kar|karo|meri|mera|aaj|aajkal|acha|accha|theek|thik)\b|[\u0900-\u097F]/i;
+const HELP_PATTERN = /\b(help|what\s+can\s+you\s+do|who\s+are\s+you|features|capabilities|commands|kya\s+kar\s+sakte)\b/i;
+const THANKS_PATTERN = /\b(thanks?|thank\s+you|thx|shukriya|dhanyawad|awesome|great|nice|cool|badhiya)\b/i;
+
+const buildConversationalReply = (prompt) => {
+  const lower = prompt.toLowerCase().trim();
+  const isHinglish = HINGLISH_HINT_PATTERN.test(prompt);
+
+  if (GREETING_PATTERN.test(lower) || /^(hi+|hey+|yo+)\s*!*$/i.test(lower)) {
+    if (isHinglish) {
+      return [
+        'Hey bhai! Main bilkul badhiya hoon, aap batao kaise ho? Aaj kya kaam karna hai?',
+        '',
+        'Abhi **Demo Sandbox** mode me ye tools bina API key ke chal jayenge:',
+        '- **Live Weather:** *"Mumbai ka weather batao"*',
+        '- **Crypto / Stocks:** *"BTC aur NVDA ka price dikhao"*',
+        '- **Charts:** *"Generate a quarterly revenue chart"*',
+        '- **Math:** *"Calculate 1500 * 86.85 + sqrt(144) * 20"*',
+        '',
+        '> Full live AI chat ke liye top-right **Models & Keys** sidebar me Gemini, Claude, DeepSeek, ya OpenAI key add kar lo.',
+      ].join('\n');
+    }
+
+    return [
+      'Hey! I am doing great — how can I help you today?',
+      '',
+      'In **Demo Sandbox** mode, these tools work right out of the box without an API key:',
+      '- **Live Weather:** *"What is the weather in Mumbai?"*',
+      '- **Crypto / Stocks:** *"Check BTC and NVDA prices"*',
+      '- **Charts:** *"Generate a quarterly revenue chart"*',
+      '- **Safe Math:** *"Calculate 1500 * 86.85 + sqrt(144) * 20"*',
+      '',
+      '> For full conversational reasoning, open **Models & Keys** in the top-right to connect Gemini, Claude, DeepSeek, or OpenAI.',
+    ].join('\n');
+  }
+
+  if (THANKS_PATTERN.test(lower)) {
+    return isHinglish
+      ? 'You’re welcome bhai! Kuch aur check karna ho (weather, crypto, chart, ya math) to seedha batao.'
+      : 'You’re welcome! Let me know if you want to check weather, prices, charts, or run a calculation.';
+  }
+
+  if (HELP_PATTERN.test(lower)) {
+    return [
+      '### What I Can Do',
+      '- **Live Weather (`getLiveWeather`):** Real-time weather for any city via Open-Meteo.',
+      '- **Market Quotes (`fetchStockPrice`):** Live crypto (`BTC`, `ETH`, `SOL`) and benchmark stock snapshots (`AAPL`, `NVDA`, `TSLA`, `RELIANCE`, `TCS`).',
+      '- **Charts (`generate_chart_visualization`):** Structured bar/line/pie charts inline.',
+      '- **Safe Math (`calculate_expression`):** Exact math with `sqrt`, `pow`, `round`, `^`, and constants.',
+      '',
+      '> Connect an API key in **Models & Keys** (Gemini, Claude, DeepSeek, or OpenAI) for open-ended AI answers.',
+    ].join('\n');
+  }
+
+  return isHinglish
+    ? [
+        'Abhi **Demo Sandbox** mode active hai, isliye general AI chat available nahi hai — sirf built-in tools (weather, crypto/stocks, charts, math) run ho sakte hain.',
+        '',
+        'Top-right **Models & Keys** sidebar khol ke apni **Gemini, Claude, DeepSeek, ya OpenAI** API key add karo, phir main har sawal ka proper live answer dunga!',
+      ].join('\n')
+    : [
+        'You are currently in **Demo Sandbox** mode, which runs built-in tools (weather, crypto/stocks, charts, math) without an LLM key.',
+        '',
+        'To get real conversational answers for prompts like this, open **Models & Keys** in the top-right and connect a **Gemini, Claude, DeepSeek, or OpenAI** API key.',
+      ].join('\n');
+};
+
 const buildDemoPlan = (prompt) => {
   const lower = prompt.toLowerCase();
   const tasks = [];
@@ -122,10 +190,7 @@ const buildDemoPlan = (prompt) => {
     });
   }
 
-  if (tasks.length === 0) {
-    tasks.push({ toolName: 'fetch_market_or_tech_info', args: { topic: prompt.slice(0, 80).trim() } });
-  }
-
+  // Do NOT trigger fake web-search placeholder tool for casual chat/greetings
   return tasks;
 };
 
@@ -202,6 +267,24 @@ export async function runDemoAgent({ prompt, sendEvent, signal, note }) {
   if (signal?.aborted) return;
 
   const plan = buildDemoPlan(prompt);
+
+  // If no tool matched, give a clean, natural conversational reply instead of fake search output
+  if (plan.length === 0) {
+    const reply = note
+      ? `${buildConversationalReply(prompt)}\n\n> ${note}`
+      : buildConversationalReply(prompt);
+
+    const tokens = reply.match(/\S+\s*/g) || [reply];
+    for (const token of tokens) {
+      if (signal?.aborted) return;
+      sendEvent('token', { text: token });
+      await delay(10, signal);
+    }
+
+    sendEvent('done', { completed: true, steps: 0, mode: 'demo' });
+    return;
+  }
+
   const results = [];
   let step = 0;
 

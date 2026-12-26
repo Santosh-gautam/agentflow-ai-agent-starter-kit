@@ -24,12 +24,13 @@ export async function* streamClaudeTurn({
   systemInstruction,
   messages,
   toolDeclarations,
+  maxTokens = 600,
   signal,
   timeoutMs = 25_000,
 }) {
   const body = {
     model,
-    max_tokens: 2048,
+    max_tokens: maxTokens,
     messages,
     stream: true,
   };

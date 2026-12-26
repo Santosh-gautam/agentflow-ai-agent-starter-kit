@@ -160,35 +160,7 @@
 
       <!-- Footer -->
       <div class="shrink-0 px-3 py-2.5 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-slate-500">
-        <span>{{ sessions.length }} {{ sessions.length === 1 ? 'chat' : 'chats' }}</span>
-
-        <template v-if="sessions.length > 0">
-          <div v-if="confirmingClear" class="flex items-center gap-1.5">
-            <button
-              type="button"
-              @click="confirmClearAll"
-              class="text-rose-400 hover:text-rose-300 font-semibold"
-            >
-              Confirm
-            </button>
-            <span>·</span>
-            <button
-              type="button"
-              @click="confirmingClear = false"
-              class="text-slate-400 hover:text-white"
-            >
-              Cancel
-            </button>
-          </div>
-          <button
-            v-else
-            type="button"
-            @click="confirmingClear = true"
-            class="hover:text-rose-400 transition-colors"
-          >
-            Clear all
-          </button>
-        </template>
+        <span>{{ sessions.length }} {{ sessions.length === 1 ? 'chat saved' : 'chats saved' }}</span>
       </div>
     </div>
   </aside>
@@ -204,14 +176,13 @@ const props = defineProps({
   activeChatId: { type: String, default: null },
 });
 
-const emit = defineEmits(['close', 'newChat', 'selectChat', 'renameChat', 'deleteChat', 'clearAll']);
+const emit = defineEmits(['close', 'newChat', 'selectChat', 'renameChat', 'deleteChat']);
 
 const searchQuery = ref('');
 const editingId = ref(null);
 const editingTitle = ref('');
 const renameError = ref('');
 const renameInput = ref(null);
-const confirmingClear = ref(false);
 
 const filteredSessions = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
@@ -275,10 +246,5 @@ const commitRename = (id) => {
 const cancelRename = () => {
   editingId.value = null;
   renameError.value = '';
-};
-
-const confirmClearAll = () => {
-  confirmingClear.value = false;
-  emit('clearAll');
 };
 </script>

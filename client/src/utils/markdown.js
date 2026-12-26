@@ -136,6 +136,36 @@ export const renderSafeMarkdown = (rawText) => {
 };
 
 /**
+ * Converts Markdown into clean plain text for clipboard copy.
+ * Removes bold/italic/heading/blockquote markers and code fences while preserving
+ * line breaks, list bullets, and code contents cleanly.
+ */
+export const toPlainCopyText = (rawText) => {
+  if (!rawText) return '';
+
+  return String(rawText)
+    .replace(/\r\n/g, '\n')
+    // Preserve code block body while dropping ```lang fences
+    .replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, (_m, code) => code.replace(/\n$/, ''))
+    // Convert markdown links [label](url) -> label (url)
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1 ($2)')
+    // Strip heading and blockquote markers
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s{0,3}>\s?/gm, '')
+    // Strip bold, italic, underline, strikethrough, and inline code markers
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/~~([^~]+)~~/g, '$1')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/`([^`\n]+)`/g, '$1')
+    // Tidy up any stray unmatched emphasis stars
+    .replace(/\*\*/g, '')
+    // Keep clean paragraph spacing
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+};
+
+/**
  * Converts Markdown + emoji-rich text into clean plain prose for SpeechSynthesis.
  * Strips emojis/pictographs, variation selectors, markdown syntax, and raw URLs
  * while preserving Latin, Devanagari (Hindi), numbers, and natural punctuation.
