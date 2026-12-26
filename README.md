@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/cover.jpg" alt="AgentFlow Studio — Multi-Provider AI Agent Starter Kit" width="100%" />
+
 # ⚡ AgentFlow Studio
 
 **Security-hardened, multi-provider Autonomous AI Agent Starter Kit — Node.js + Vue 3**
