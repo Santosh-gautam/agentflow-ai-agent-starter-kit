@@ -6,10 +6,11 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': {
+      // Match only `/api` or `/api/...` so SPA route `/api-guide` is never proxied to the backend.
+      '^/api(/|$)': {
         target: 'http://localhost:3001',
-        changeOrigin: true
-      }
-    }
+        changeOrigin: true,
+      },
+    },
   }
 });

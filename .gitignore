@@ -1,5 +1,12 @@
 node_modules/
-.env
-.env.local
 dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+npm-debug.log*
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/

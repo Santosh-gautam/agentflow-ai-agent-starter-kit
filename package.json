@@ -1,6 +1,6 @@
 {
   "name": "agentflow-starter-kit",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Production-hardened open-source starter kit for autonomous AI agents with Tool Calling, SSE streaming, and Vue 3",
   "private": true,
   "type": "module",
