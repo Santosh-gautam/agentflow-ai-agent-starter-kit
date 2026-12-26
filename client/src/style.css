@@ -6,7 +6,7 @@
   html, body {
     height: 100%;
     overflow: hidden;
-    background-color: #060913;
+    background-color: #070a12;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     color: #f8fafc;
   }
@@ -31,13 +31,11 @@
   background: #334155;
 }
 
-/* Firefox Scrollbar */
 * {
   scrollbar-width: thin;
   scrollbar-color: #1e293b transparent;
 }
 
-/* Hide scrollbar utility */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -48,4 +46,20 @@
 
 code, pre {
   font-family: 'JetBrains Mono', monospace;
+}
+
+@keyframes voiceWave {
+  0%, 100% {
+    transform: scaleY(0.3);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.voice-bar {
+  animation: voiceWave 0.9s ease-in-out infinite;
+  transform-origin: center;
 }

@@ -1,29 +1,43 @@
+import { evaluateSafeMath } from '../utils/safeMath.js';
+
 /**
- * Mathematical Calculation Tool
+ * Mathematical Calculation Tool (Safe recursive-descent parser, zero eval/Function)
  */
 export const calculatorTool = {
+  icon: '🧮',
+  source: 'live',
+  sampleArgs: { expression: '1500 * 86.85 + (2400 / 1.18)' },
   declaration: {
-    name: "calculate_expression",
-    description: "Evaluates a mathematical expression and returns the precise calculated numeric result.",
+    name: 'calculate_expression',
+    description:
+      'Safely evaluates a mathematical expression (+, -, *, /, %, ^, parentheses, sqrt, abs, round, floor, ceil, min, max, pow, log, ln, pi, e) and returns the numeric result.',
     parameters: {
-      type: "OBJECT",
+      type: 'OBJECT',
       properties: {
         expression: {
-          type: "STRING",
-          description: "The mathematical expression to evaluate (e.g. '1500 * 1.18 + 250' or 'sqrt(144) * 20')"
-        }
+          type: 'STRING',
+          description: "The mathematical expression to evaluate (e.g. '1500 * 1.18 + 250' or 'sqrt(144) * 20')",
+        },
       },
-      required: ["expression"]
-    }
+      required: ['expression'],
+    },
   },
   async execute({ expression }) {
     try {
-      // Safe math evaluator without eval()
-      const sanitized = expression.replace(/[^0-9+\-*/().%^]/g, '');
-      const result = Function(`'use strict'; return (${sanitized})`)();
-      return { expression, result, status: "success" };
+      const result = evaluateSafeMath(expression);
+      return {
+        expression,
+        result,
+        source: 'live',
+        status: 'success',
+      };
     } catch (err) {
-      return { error: `Calculation failed: ${err.message}`, status: "error" };
+      return {
+        expression,
+        error: `Calculation failed: ${err.message}`,
+        source: 'live',
+        status: 'error',
+      };
     }
-  }
+  },
 };

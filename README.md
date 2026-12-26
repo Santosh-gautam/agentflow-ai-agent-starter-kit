@@ -1,108 +1,103 @@
-# ⚡ AgentFlow — Autonomous AI Agent Starter Kit (Node.js + Vue 3)
+# ⚡ AgentFlow Studio — Autonomous AI Agent Starter Kit (Node.js + Vue 3)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen.svg)](https://nodejs.org/)
 [![Vue 3](https://img.shields.io/badge/Vue-3.5+-emerald.svg)](https://vuejs.org/)
 
-An enterprise-ready, open-source starter kit for building **Autonomous Multi-Step AI Agents** with schema-validated **Tool Calling**, real-time **Server-Sent Events (SSE) streaming**, and a reactive **Vue 3** frontend.
+A security-hardened, open-source starter kit for building **Autonomous Multi-Turn AI Agents** with schema-validated **Tool Calling**, real-time **Gemini SSE streaming**, and a modular **Vue 3** frontend — with zero bloated runtime dependencies.
 
-Built with ❤️ by **[Santosh Gautam](https://www.hisantosh.com/)**.
-- Portfolio: [hisantosh.com](https://www.hisantosh.com/)
-- GitHub: [@Santosh-gautam](https://github.com/Santosh-gautam)
+Built with ❤️ by **[Santosh Gautam](https://www.hisantosh.com/)** · [GitHub @Santosh-gautam](https://github.com/Santosh-gautam)
 
 ---
 
 ## 🚀 Key Features
 
-- **Autonomous ReAct Agent Loop**: Evaluates user prompts, selects tools, inspects outputs, and reasons iteratively until task completion.
-- **Server-Sent Events (SSE)**: Streams token deltas and tool execution state in real-time.
-- **JSON Schema Tool Registry**: Add custom tools (e.g. SQL queries, scrapers, APIs) with strict runtime input validation.
-- **Free Google Gemini API Support**: Uses Gemini 2.0 / 1.5 Flash (100% free tier, zero credit card required).
-- **Mock Demo Mode**: Runs locally out-of-the-box even without an API key!
-- **Modern Vue 3 + Tailwind CSS UI**: Live typing indicator, expandable tool outputs, and responsive dark mode design.
+- **Real Multi-Turn Gemini SSE Streaming**: Calls Gemini's `streamGenerateContent?alt=sse` endpoint directly via native Node `fetch` using the `x-goog-api-key` header (never exposing API keys in URL query strings).
+- **Active 2026 Gemini Models**: Supports `gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.5-flash-lite`, and `gemini-flash-latest` with graceful legacy aliasing.
+- **Zero-Dependency Security Hardening**:
+  - **Safe Math Evaluator** (`server/utils/safeMath.js`): Recursive-descent parser (no `eval()` or `Function()`), supports `sqrt`, `pow`, `^`, constants, and avoids floating-point display noise.
+  - **Schema-Driven Argument Validation** (`server/utils/validateArgs.js`): Enforces required fields, types, enums, max lengths, and rejects unknown keys on every tool call.
+  - **Prototype-Safe `Map` Tool Registry**: Rejects prototype keys like `__proto__`, `constructor`, and `toString`.
+  - **HTTP Security Middleware**: Hardening headers (`nosniff`, `DENY`, `CSP`, `no-referrer`), configurable CORS allowlisting, 64 KB body size cap, and bounded sliding-window rate limiting on all API endpoints.
+  - **XSS-Safe Markdown Renderer** (`client/src/utils/markdown.js`): Escapes all HTML before applying safe markdown constructs and `http(s)` links.
+  - **Outbound Fetch Timeouts & Abort Propagation**: Uses `AbortSignal.timeout()` on external calls and cancels in-flight Gemini streams on client disconnect.
+- **Honest Live vs Simulated Badges**: Every tool declares whether its output is `live` or `simulated` (no fabricated random stock prices).
+- **Interactive Tool Playground & Live Key Verification**: Dynamic tool catalog loaded directly from `/api/tools`, inline JSON validation, and real `POST /api/keys/verify`.
+- **Demo Sandbox Mode**: Works out of the box without an API key.
 
 ---
 
-## 📁 Architecture Overview
+## 🧰 Registered Tools
 
-```
-agentflow-starter-kit/
-├── server/                 # Express + SSE Agent Orchestrator
-│   ├── tools/              # Schema-validated tools (Calculator, WebSearch, DB)
-│   │   ├── calculator.js
-│   │   ├── webSearch.js
-│   │   └── index.js
-│   ├── index.js            # Agent execution loop & SSE endpoint
-│   └── package.json
-├── client/                 # Vue 3 + Vite + Tailwind CSS Frontend
-│   ├── src/
-│   │   ├── App.vue         # Reactive Chat Interface with Tool Badges
-│   │   └── main.js
-│   ├── index.html
-│   ├── vite.config.js
-│   └── package.json
-└── README.md
-```
+| Tool | Source | Description |
+| :--- | :--- | :--- |
+| `getLiveWeather` | **Live** (Open-Meteo) | Real-time weather for any city (no API key required). |
+| `fetchStockPrice` | **Hybrid** | Live CoinGecko quotes for `BTC`, `ETH`, `SOL`; static benchmark snapshots (`simulated`) for `AAPL`, `NVDA`, `MSFT`, `GOOGL`, `TSLA`, `RELIANCE`, `TCS`. |
+| `generate_chart_visualization` | **Live** | Structured bar/line/pie chart payload with validated arrays and max-value bar scaling. |
+| `calculate_expression` | **Live** | Safe recursive-descent math evaluator supporting operators, `^`, `sqrt()`, `round()`, `min()`, `max()`, `pi`, `e`. |
+| `fetch_market_or_tech_info` | **Simulated** | Reference notes placeholder (swap for Tavily/Brave/Serper in production). |
 
 ---
 
-## ⚡ Quick Start (2 Minutes)
+## ⚡ Quick Start
 
-### 1. Clone the repository
+### 1. Install dependencies
 ```bash
-git clone https://github.com/Santosh-gautam/agentflow-ai-agent-starter-kit.git
-cd agentflow-ai-agent-starter-kit
+npm run install:all
 ```
 
-### 2. Setup Server
+### 2. Optional: Configure `server/.env`
+- **PowerShell:** `Copy-Item server/.env.example server/.env`
+- **CMD:** `copy server\.env.example server\.env`
+- **macOS / Linux:** `cp server/.env.example server/.env`
+
+Add your free Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey), or leave it blank to run in Demo Sandbox mode.
+
+### 3. Run both Server & Client (cross-platform!)
 ```bash
-cd server
-npm install
-cp .env.example .env
 npm run dev
 ```
-*(Optional: Add your free Gemini API key in `server/.env` from [Google AI Studio](https://aistudio.google.com/))*.
-
-### 3. Setup Client (In a new terminal)
+Or run separately:
 ```bash
-cd client
-npm install
-npm run dev
+npm run dev:server   # http://localhost:3001
+npm run dev:client   # http://localhost:5173
 ```
 
-Open `http://localhost:5173` in your browser!
+### 4. Run Tests & Production Build
+```bash
+npm test
+npm run build
+```
 
 ---
 
-## 🛠️ Adding Custom Tools
+## 📁 Architecture
 
-To add a new tool, define its JSON Schema and async execution function in `server/tools/`:
-
-```javascript
-// server/tools/myCustomTool.js
-export const myTool = {
-  declaration: {
-    name: "fetch_customer_orders",
-    description: "Fetches recent customer orders by email address.",
-    parameters: {
-      type: "OBJECT",
-      properties: {
-        email: { type: "STRING", description: "Customer email address" }
-      },
-      required: ["email"]
-    }
-  },
-  async execute({ email }) {
-    // Query database or third-party API safely
-    return { email, ordersCount: 4, recentOrderTotal: "$120.00" };
-  }
-};
 ```
-
-Export it in `server/tools/index.js`, and the agent will automatically discover and invoke it when needed!
+agentflow-ai-agent-starter-kit/
+├── scripts/dev.mjs              # Cross-platform parallel dev launcher
+├── server/
+│   ├── config.js                # Env config, CORS allowlist, model resolver
+│   ├── middleware/security.js   # Security headers & bounded rate limiter
+│   ├── services/
+│   │   ├── geminiClient.js      # Zero-dep Gemini SSE + key verifier
+│   │   └── demoAgent.js         # Sandbox fallback reasoning engine
+│   ├── tools/                   # Map-based registry + 5 tools
+│   ├── utils/
+│   │   ├── safeMath.js          # Safe math parser (no eval/Function)
+│   │   └── validateArgs.js      # JSON Schema runtime validator
+│   ├── tests/                   # Node native test suite
+│   └── index.js                 # Express server & SSE routes
+└── client/
+    └── src/
+        ├── components/          # TopNav, ChatView, ToolResultCard, Playground, Pipeline, Modals
+        ├── composables/         # useAgentChat.js (SSE + history + abort)
+        ├── utils/markdown.js    # XSS-safe markdown renderer
+        └── App.vue              # Clean app shell
+```
 
 ---
 
 ## 📄 License
 
-This project is licensed under the **MIT License** — free to use in personal, open-source, and commercial projects.
+MIT License — free for personal, open-source, and commercial use.
